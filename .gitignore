@@ -1,0 +1,30 @@
+# Environments
+venv/
+env/
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets -- NEVER commit API keys
+.env
+
+# Generated data (large files -- regenerate with etl/generate_data.py instead
+# of committing to git; keeps the repo small and shows the pipeline actually
+# works from scratch, which is a better portfolio signal than a static dump)
+data/raw/*.csv
+data/processed/*.csv
+data/processed/*.duckdb
+!data/processed/data_quality_report.json
+
+# Trained model weights (large binary -- regenerate with
+# models/train_forecast_model.py; keep eval_report.json though, it's small
+# and is the artifact worth showing)
+models/*.pt
+models/*.pkl
+!models/eval_report.json
+
+# OS/editor cruft
+.DS_Store
+.vscode/
+.idea/
+*.log

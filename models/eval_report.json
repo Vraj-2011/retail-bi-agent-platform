@@ -1,0 +1,14 @@
+{
+  "model": "LSTM (2-layer, 64 hidden units)",
+  "sequence_length_days": 28,
+  "forecast_horizon_days": 7,
+  "train_days": 1707,
+  "test_days": 90,
+  "lstm_mae": 30939.96,
+  "lstm_rmse": 55113.6,
+  "lstm_mape_pct": 13.33,
+  "baseline_seasonal_naive_mae": 27865.2,
+  "baseline_seasonal_naive_rmse": 37136.8,
+  "baseline_seasonal_naive_mape_pct": 13.15,
+  "lstm_improvement_over_baseline_pct": -11.03
+}

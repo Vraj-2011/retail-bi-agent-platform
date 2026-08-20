@@ -1,0 +1,19 @@
+{
+  "rows_ingested": 1002040,
+  "unparseable_dates_dropped": 0,
+  "duplicate_rows_removed": 2997,
+  "payment_method_values_after_cleaning": {
+    "Credit Card": 333467,
+    "Debit Card": 332409,
+    "Cash": 166819,
+    "Gift Card": 166348
+  },
+  "null_unit_price_imputed_from_catalog": 9951,
+  "returns_flagged": 1989,
+  "quantity_outliers_capped": 497,
+  "outlier_threshold_used": 50,
+  "guest_checkouts_assigned_placeholder_key": 80317,
+  "rows_after_cleaning": 999043,
+  "rows_removed_total": 2997,
+  "pct_rows_removed": 0.299
+}

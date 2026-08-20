@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run data pipeline (small scale for CI speed)
+        run: |
+          python etl/generate_data.py --target-rows 5000
+          python etl/clean.py
+          python etl/load_to_warehouse.py
+
+      - name: Train forecasting model
+        run: |
+          python models/build_forecast_features.py
+          python models/train_forecast_model.py
+
+      - name: Run test suite (API + tool tests)
+        run: pytest tests/test_api.py -v
+
+      # Selenium UI tests need a real browser + running API server with an
+      # LLM key -- appropriate for a scheduled/manual job or a later,
+      # more involved CI setup, not every push. Left commented as the
+      # intentional next step rather than silently skipped.
+      # - name: Run Selenium UI tests
+      #   run: |
+      #     uvicorn api.main:app --port 8000 &
+      #     sleep 3
+      #     pytest tests/test_ui_selenium.py -v
+      #   env:
+      #     GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+
+      - name: Upload evaluation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-artifacts
+          path: |
+            models/eval_report.json
+            data/processed/data_quality_report.json
+          retention-days: 30

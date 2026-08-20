@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Retail BI Agent</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 1.4rem; }
+    #question { width: 100%; padding: 10px; font-size: 1rem; box-sizing: border-box; }
+    #ask-btn { margin-top: 10px; padding: 10px 20px; font-size: 1rem; cursor: pointer; }
+    #answer { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 6px; min-height: 40px; }
+    #answer.loading { color: #888; font-style: italic; }
+    #answer.error { background: #fee; color: #900; }
+  </style>
+</head>
+<body>
+  <h1>Retail BI Agent</h1>
+  <p>Ask a natural-language question about the retail business.</p>
+  <input type="text" id="question" placeholder="e.g. What was our revenue last December?" />
+  <button id="ask-btn">Ask</button>
+  <div id="answer"></div>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+
+    document.getElementById("ask-btn").addEventListener("click", async () => {
+      const question = document.getElementById("question").value;
+      const answerDiv = document.getElementById("answer");
+      if (!question.trim()) return;
+
+      answerDiv.className = "loading";
+      answerDiv.textContent = "Thinking...";
+
+      try {
+        const response = await fetch(`${API_BASE}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, provider: "gemini" }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          answerDiv.className = "error";
+          answerDiv.textContent = data.detail || "Something went wrong.";
+        } else {
+          answerDiv.className = "";
+          answerDiv.textContent = data.answer;
+        }
+      } catch (err) {
+        answerDiv.className = "error";
+        answerDiv.textContent = "Could not reach the API. Is it running?";
+      }
+    });
+  </script>
+</body>
+</html>
