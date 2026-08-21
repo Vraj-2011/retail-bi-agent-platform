@@ -11,6 +11,9 @@ pandas==3.0.2
 # Local warehouse
 duckdb==1.5.5
 
+# Cloud warehouse (optional -- for the Snowflake migration path)
+snowflake-connector-python[pandas]
+
 # ML / forecasting
 torch==2.13.0
 
