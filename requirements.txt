@@ -5,14 +5,30 @@
 
 # Data generation
 faker==40.36.0
-numpy==2.4.4
-pandas==3.0.2
+# numpy and pandas versions below are pinned together deliberately, not
+# independently -- this combination was verified by actually running the
+# full pipeline and test suite with warnings elevated to errors:
+#   - snowflake-connector-python[pandas] requires pandas<3.0.0
+#   - very new numpy releases (e.g. 2.4.x) are NOT fully compatible with
+#     any pandas 2.x release -- pandas' Cython internals raise a
+#     DeprecationWarning on Timedelta arithmetic that will become a hard
+#     error in a future numpy release
+#   - numpy<2.2 paired with pandas 2.3.x is the verified-working, warning-free
+#     combination given the pandas<3.0.0 constraint above
+numpy<2.2
+pandas==2.3.3
 
 # Local warehouse
 duckdb==1.5.5
 
 # Cloud warehouse (optional -- for the Snowflake migration path)
-snowflake-connector-python[pandas]
+# Pinned explicitly to a recent version. Without this pin, pip's
+# dependency resolver can backtrack to an old snowflake-connector-python
+# release (to satisfy version constraints against the other pinned
+# packages above) that requires an ancient, broken pyarrow<8.1.0 with no
+# available wheel for modern Python -- causing a failed source build with
+# "No module named 'pkg_resources'". Pinning here avoids that entirely.
+snowflake-connector-python[pandas]==4.7.2
 
 # ML / forecasting
 torch==2.13.0

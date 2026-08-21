@@ -16,12 +16,15 @@ import json
 import os
 import sys
 
-MODELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models")
+# Same principle as agent.py: point sys.path at the PROJECT ROOT and use
+# fully-qualified package imports, never a subpackage's own directory.
+PROJECT_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, PROJECT_ROOT)
+MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
 PROCESSED_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "processed")
 DB_PATH = f"{PROCESSED_DIR}/warehouse.duckdb"
 
-sys.path.insert(0, MODELS_DIR)
-from train_forecast_model import LSTMForecaster, SEQUENCE_LENGTH, FEATURE_COLS  # noqa: E402
+from models.train_forecast_model import LSTMForecaster, SEQUENCE_LENGTH, FEATURE_COLS  # noqa: E402
 
 
 def _load_recent_features(n_days=SEQUENCE_LENGTH):
@@ -95,7 +98,7 @@ def forecast_revenue(days_ahead: int = 7) -> dict:
     last_known_date = features["date"].max()
 
     return {
-        "forecast_date": str((pd.Timestamp(last_known_date) + pd.Timedelta(days=days_ahead)).date()),
+        "forecast_date": str((pd.to_datetime(last_known_date) + pd.Timedelta(days=days_ahead)).date()),
         "days_ahead": days_ahead,
         "predicted_net_revenue": round(float(pred_revenue), 2),
         "model_backtested_mape_pct": eval_report["lstm_mape_pct"],
