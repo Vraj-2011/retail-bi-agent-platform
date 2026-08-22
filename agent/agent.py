@@ -31,9 +31,18 @@ from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 
-sys.path.insert(0, os.path.dirname(__file__))
-from sql_tool import run_sql_query  # noqa: E402
-from forecast_tool import forecast_revenue  # noqa: E402
+# Insert the PROJECT ROOT (not this file's own directory) onto sys.path,
+# and always import via the full package path (agent.sql_tool, not
+# sql_tool). Inserting a subpackage's own directory is a classic trap:
+# this file is itself named agent/agent.py, so if the "agent/" directory
+# were placed on sys.path directly, `import agent` would resolve to this
+# single file instead of the agent package -- silently breaking every
+# other module that expects `agent` to be a package. Always point at the
+# project root instead.
+PROJECT_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, PROJECT_ROOT)
+from agent.sql_tool import run_sql_query  # noqa: E402
+from agent.forecast_tool import forecast_revenue  # noqa: E402
 
 
 # -----------------------------
@@ -107,6 +116,9 @@ def build_agent(provider="gemini", model_name=None):
     """
     if provider == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
+        # Model names change fast on Google's side -- if this ever 404s again,
+        # check https://ai.google.dev/gemini-api/docs/models for the current
+        # free-tier model name and update here.
         llm = ChatGoogleGenerativeAI(model=model_name or "gemini-3.6-flash", temperature=0)
     elif provider == "openai":
         from langchain_openai import ChatOpenAI
@@ -133,6 +145,30 @@ def build_agent(provider="gemini", model_name=None):
     return graph.compile()
 
 
+def _extract_text(content) -> str:
+    """
+    Normalize a LangChain message's .content into a plain string.
+
+    Newer Gemini models (via langchain_google_genai) return .content as a
+    LIST of structured blocks (e.g. [{'type': 'text', 'text': '...',
+    'extras': {...}}]) rather than a plain string -- the 'extras' block
+    can include large opaque signature data unrelated to the actual
+    answer. Printing that raw structure (as earlier code did) buries the
+    real answer in noise. This function extracts just the text.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "text":
+                parts.append(block.get("text", ""))
+            elif isinstance(block, str):
+                parts.append(block)
+        return "".join(parts)
+    return str(content)
+
+
 def ask(question: str, provider="gemini", model_name=None, verbose=True):
     """Convenience function: ask the agent one question, print the tool
     calls it makes along the way (useful for demoing/debugging), and
@@ -150,7 +186,7 @@ def ask(question: str, provider="gemini", model_name=None, verbose=True):
             elif role == "ToolMessage":
                 print(f"  [tool result: {msg.content[:200]}...]")
 
-    final_answer = result["messages"][-1].content
+    final_answer = _extract_text(result["messages"][-1].content)
     if verbose:
         print(f"\nA: {final_answer}\n")
     return final_answer
@@ -172,11 +208,17 @@ if __name__ == "__main__":
     print("=" * 60)
     print(f"Business Operations AI Agent — Demo (using {provider})")
     print("=" * 60)
+    print("Note: Gemini's free tier is limited to ~20 requests/day, and each")
+    print("question here costs 2+ requests. Running ONE question by default")
+    print("to conserve your quota -- edit demo_questions below to try more.")
+    print()
 
     demo_questions = [
-       #"What was our total revenue in December 2025, broken down by category?",
-      # "What's the revenue forecast for 7 days from now, and how confident should I be in that number?",
-       "Which region has the most Gold and Platinum loyalty customers?",
+        "What was our total revenue in December 2025, broken down by category?",
+        # Uncomment these once you've confirmed the first one works, or if
+        # you're on a plan/day with quota to spare:
+        # "What's the revenue forecast for 7 days from now, and how confident should I be in that number?",
+        # "Which region has the most Gold and Platinum loyalty customers?",
     ]
     for q in demo_questions:
         ask(q, provider=provider)
